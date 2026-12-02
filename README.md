@@ -1,3 +1,3 @@
 # degusta
 
-![Modelo Conceitual e Logico](conceitual-logico.png)
+![Modelo Conceitual e Logico](degusta.drawio.png)
