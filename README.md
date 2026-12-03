@@ -17,7 +17,7 @@ Obs: A plataforma D'gusta foi projetada para funcionar com dois aplicativos, um 
 ### Design do App 
 ![Home Deslogado](design_telas/HOME_DESLOGADO.png)
 ![Tela de Login](design_telas/LOGIN.png)
-![Tela de Restaurantes](design_telas/RESTAURANTES.png)
 ![Tela de Pratos](design_telas/PRATOS.png)
+![Tela de Restaurantes](design_telas/RESTAURANTES.png)
 
 ```Status: Projeto em Andamento```
