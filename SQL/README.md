@@ -12,7 +12,7 @@ Obs: A plataforma D'gusta foi projetada para funcionar com dois aplicativos, um 
 
 ### Banco de Dados 
 
-![Modelo Conceitual e Logico](dgusta.drawio.png)
+![Modelo Conceitual e Logico](../dgusta.drawio.png)
 
 ### Design do App 
 ![Home Deslogado](../design_telas/HOME_DESLOGADO.png)
