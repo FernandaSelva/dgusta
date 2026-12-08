@@ -12,12 +12,12 @@ Obs: A plataforma D'gusta foi projetada para funcionar com dois aplicativos, um 
 
 ### Banco de Dados 
 
-![Modelo Conceitual e Logico](dgusta.drawio.png)
+![Modelo Conceitual e Logico](SQL/dgusta.drawio.png)
 
 ### Design do App 
-![Home Deslogado](design_telas/HOME_DESLOGADO.png)
-![Tela de Login](design_telas/LOGIN.png)
-![Tela de Pratos](design_telas/PRATOS.png)
-![Tela de Restaurantes](design_telas/RESTAURANTES.png)
+![Home Deslogado](design_telas/home_deslogado.png)
+![Tela de Login](design_telas/login.png)
+![Tela de Pratos](design_telas/pratos.png)
+![Tela de Restaurantes](design_telas/restaurantes.png)
 
 ```Status: Projeto em Andamento```
