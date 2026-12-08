@@ -17,7 +17,7 @@ export default function Home() {
             </View>
         </View>
         <View style={styles.backgroundBranco}>
-            <Text style={styles.text}>This is the white background section.</Text>
+            <Text style={styles.text}></Text>
         
         </View>
     </View>
@@ -29,6 +29,8 @@ const styles = StyleSheet.create({
     flex: '100%',
     justifyContent: 'center',
     alignItems: 'center',
+    width: '100%',
+    height: '100%',
   },
   text: {
     fontSize: 20,
