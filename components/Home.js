@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, Image} from 'react-native';
 
-import { Map } from "@maplibre/maplibre-react-native";
+
 
 export default function Home() {
   return (
@@ -18,7 +18,7 @@ export default function Home() {
         </View>
         <View style={styles.backgroundBranco}>
             <Text style={styles.text}>This is the white background section.</Text>
-            <Map mapStyle="https://demotiles.maplibre.org/style.json" />
+        
         </View>
     </View>
   );
