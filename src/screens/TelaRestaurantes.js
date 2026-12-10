@@ -39,10 +39,10 @@ export default function TelaRestaurantes({ aoSelecionarItem }) {
         aoAlterarTexto={setBusca}
       />
 
-      <TouchableOpacity style={estilos.cabecalhoFiltro}>
+      {/* <TouchableOpacity style={estilos.cabecalhoFiltro}>
         <Text style={estilos.textoCabecalhoFiltro}>Filtrar resultados por...</Text>
         <Ionicons name="caret-forward" size={14} color={CORES.textoEscuro} />
-      </TouchableOpacity>
+      </TouchableOpacity> */}
 
       <View style={estilos.divisor} />
 
