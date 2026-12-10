@@ -107,7 +107,7 @@ export default function TelaLogin({
 }
 
 const estilos = StyleSheet.create({
-  raiz: {
+  raiz: { marginBottom: 4,
     flex: 1,
     backgroundColor: CORES.primaria,
   },

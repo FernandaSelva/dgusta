@@ -1,4 +1,5 @@
 import React from "react";
+import LogoDgusta from "../../assets/dgusta_logo.svg";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { CORES } from "../tema/cores";
@@ -11,15 +12,8 @@ export default function CabecalhoAutenticacao({ aoVoltar }) {
       </TouchableOpacity>
 
       <View style={estilos.caixaLogoGrande}>
-        <MaterialCommunityIcons
-          name="silverware-fork-knife"
-          size={28}
-          color={CORES.laranjaDestaque}
-        />
-      </View>
-      <Text style={estilos.textoLogoGrande}>
-        D<Text style={{ color: CORES.laranjaDestaque }}>’</Text>gusta
-      </Text>
+  <LogoDgusta width={200} height={120} />
+</View>
     </View>
   );
 }
@@ -39,14 +33,10 @@ const estilos = StyleSheet.create({
     padding: 4,
   },
   caixaLogoGrande: {
-    width: 48,
-    height: 48,
-    borderRadius: 12,
-    borderWidth: 3.5,
-    borderColor: CORES.azulMarinho,
+    width: 200,
+    height: 120,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 4,
   },
   textoLogoGrande: {
     fontSize: 34,

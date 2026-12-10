@@ -1,4 +1,5 @@
 import React from "react";
+import LogoHeader from "../../assets/dgusta_header.svg";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { CORES } from "../tema/cores";
@@ -6,18 +7,11 @@ import { CORES } from "../tema/cores";
 export default function Cabecalho({ estaLogado, nomeUsuario, aoClicarPerfil }) {
   return (
     <View style={estilos.containerCabecalho}>
-      <View style={estilos.envoltorioLogo}>
-        <View style={estilos.seloLogo}>
-          <MaterialCommunityIcons
-            name="silverware-fork-knife"
-            size={16}
-            color={CORES.laranjaDestaque}
-          />
-        </View>
-        <Text style={estilos.textoLogo}>
-          D<Text style={{ color: CORES.laranjaDestaque }}>’</Text>gusta
-        </Text>
-      </View>
+      
+    <View style={estilos.envoltorioLogo}>
+    <LogoHeader width={160} height={80}/>
+    </View>
+    
 
       <View style={estilos.secaoDireita}>
         {estaLogado && (
