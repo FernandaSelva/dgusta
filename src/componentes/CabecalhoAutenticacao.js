@@ -12,8 +12,8 @@ export default function CabecalhoAutenticacao({ aoVoltar }) {
       </TouchableOpacity>
 
       <View style={estilos.caixaLogoGrande}>
-  <LogoDgusta width={200} height={120} />
-</View>
+        <LogoDgusta width={200} height={120} />
+      </View>
     </View>
   );
 }

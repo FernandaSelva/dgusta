@@ -81,4 +81,105 @@ router.post("/", async (req, res) => {
 });
 
 
+// Atualizar restaurante
+router.put("/:cnpj", async (req, res) => {
+    try {
+        const { cnpj } = req.params;
+
+        const {
+            nome,
+            funcionamento,
+            categoria,
+            contato,
+            prato
+        } = req.body;
+
+        // Verificar campo obrigatório
+        if (!nome) {
+            return res.status(400).json({
+                mensagem: "O nome do restaurante é obrigatório."
+            });
+        }
+
+        const resultado = await conexao.query(
+            `UPDATE restaurante
+             SET nome = $1,
+                 funcionamento = $2,
+                 categoria = $3,
+                 contato = $4,
+                 prato = $5
+             WHERE cnpj = $6
+             RETURNING *`,
+            [
+                nome,
+                funcionamento ?? null,
+                categoria ?? null,
+                contato ?? null,
+                prato ?? null,
+                cnpj
+            ]
+        );
+
+        if (resultado.rowCount === 0) {
+            return res.status(404).json({
+                mensagem: "Restaurante não encontrado."
+            });
+        }
+
+        res.json({
+            mensagem: "Restaurante atualizado com sucesso!",
+            restaurante: resultado.rows[0]
+        });
+
+    } catch (erro) {
+        console.error("Erro ao atualizar restaurante:", erro);
+
+        res.status(500).json({
+            mensagem: "Erro ao atualizar restaurante.",
+            erro: erro.message
+        });
+    }
+});
+
+
+// Excluir restaurante
+router.delete("/:cnpj", async (req, res) => {
+    try {
+        const { cnpj } = req.params;
+
+        const resultado = await conexao.query(
+            `DELETE FROM restaurante
+             WHERE cnpj = $1
+             RETURNING *`,
+            [cnpj]
+        );
+
+        if (resultado.rowCount === 0) {
+            return res.status(404).json({
+                mensagem: "Restaurante não encontrado."
+            });
+        }
+
+        res.json({
+            mensagem: "Restaurante excluído com sucesso!",
+            restaurante: resultado.rows[0]
+        });
+
+    } catch (erro) {
+        console.error("Erro ao excluir restaurante:", erro);
+
+        if (erro.code === "23503") {
+            return res.status(409).json({
+                mensagem: "Não é possível excluir: existem reservas vinculadas a esse restaurante."
+            });
+        }
+
+        res.status(500).json({
+            mensagem: "Erro ao excluir restaurante.",
+            erro: erro.message
+        });
+    }
+});
+
+
 module.exports = router;

@@ -3,10 +3,16 @@
 const express = require("express");
 const conexao = require("./database");
 const restauranteRoutes = require("./routes/restauranteRoutes");
+const usuarioRoutes = require("./routes/usuarioRoutes");
+const reservaRoutes = require("./routes/reservaRoutes");
+const authRoutes = require("./routes/authRoutes");
+const autenticarToken = require("./middleware/autenticarToken");
 
 const app = express();
 
 app.use(express.json());
+
+
 
 // Rota inicial
 app.get("/", (req, res) => {
@@ -75,8 +81,19 @@ app.get("/teste-tabelas", async (req, res) => {
     }
 });
 
+// Rota temporária para testar a autenticação
+app.get("/teste-protegido", autenticarToken, (req, res) => {
+    res.json({
+        mensagem: "Acesso autorizado!",
+        usuario: req.usuario
+    });
+});
+
 // Rotas de restaurantes
 app.use("/restaurantes", restauranteRoutes);
+app.use("/usuarios", usuarioRoutes);
+app.use("/reservas", reservaRoutes);
+app.use("/auth", authRoutes);
 
 const PORT = 3000;
 
