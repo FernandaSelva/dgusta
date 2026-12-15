@@ -1,4 +1,4 @@
-
+const cors = require("cors");
 
 const express = require("express");
 const conexao = require("./database");

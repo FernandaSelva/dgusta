@@ -1,8 +1,8 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: 'http://10.35.58.124:3000',
-  timeout: 15000,
+  baseURL: 'https://dgusta-api.onrender.com',
+  timeout: 60000,
   headers: {
     'Content-Type': 'application/json',
   },
