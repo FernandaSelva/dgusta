@@ -1,5 +1,4 @@
 import React from "react";
-import LogoHeader from "../../assets/dgusta_header.svg";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { CORES } from "../tema/cores";
@@ -8,10 +7,9 @@ export default function Cabecalho({ estaLogado, nomeUsuario, aoClicarPerfil }) {
   return (
     <View style={estilos.containerCabecalho}>
       
-    <View style={estilos.envoltorioLogo}>
-    <LogoHeader width={160} height={80}/>
-    </View>
-    
+ <View style={estilos.envoltorioLogo}>
+  <Text style={estilos.textoLogo}>D'gusta</Text>
+</View>
 
       <View style={estilos.secaoDireita}>
         {estaLogado && (
@@ -54,6 +52,12 @@ const estilos = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
+  textoLogo: {
+  fontSize: 25,
+  fontWeight: "900",
+  color: CORES.azulMarinho,
+  letterSpacing: -0.5,
+},
   envoltorioLogo: {
     flexDirection: "row",
     alignItems: "center",

@@ -106,6 +106,20 @@ export const CATEGORIAS = ['Casual', 'Grill', 'Tradicional', 'Chinês', 'Café']
 
 export const LISTA_RESTAURANTES = [
   {
+  id: 'rest-teste',
+  tipo: 'restaurante',
+  cnpj: '12345678000190',
+  nome: 'Restaurante Teste',
+  avaliacao: '4.8',
+  categoria: 'Brasileira',
+  localizacao: 'Rio de Janeiro - RJ',
+  distancia: '2 Km',
+  faixaPreco: '$$',
+  horarioFuncionamento: 'Todos os dias',
+  descricao: 'Estabelecimento temporário para testar as reservas do D’gusta.',
+  imagem: 'https://images.unsplash.com/photo-1552566626-52f8b828add9?w=800&q=80',
+},
+  {
     id: 'rest-1',
     tipo: 'restaurante',
     nome: 'Adega Santiago',
@@ -149,13 +163,29 @@ export const LISTA_RESTAURANTES = [
   },
 ];
 
-export const DIAS_DISPONIVEIS = [
-  { id: 'd1', diaSemana: 'Qua', data: '09 Dez' },
-  { id: 'd2', diaSemana: 'Qui', data: '10 Dez' },
-  { id: 'd3', diaSemana: 'Sex', data: '11 Dez' },
-  { id: 'd4', diaSemana: 'Sáb', data: '12 Dez' },
-  { id: 'd5', diaSemana: 'Dom', data: '13 Dez' },
+const DIAS_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+
+const MESES = [
+  'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun',
+  'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'
 ];
+
+export const DIAS_DISPONIVEIS = Array.from({ length: 5 }, (_, index) => {
+  const data = new Date();
+  data.setHours(12, 0, 0, 0);
+  data.setDate(data.getDate() + index + 1);
+
+  const ano = data.getFullYear();
+  const mes = String(data.getMonth() + 1).padStart(2, '0');
+  const dia = String(data.getDate()).padStart(2, '0');
+
+  return {
+    id: `d${index + 1}`,
+    diaSemana: DIAS_SEMANA[data.getDay()],
+    data: `${dia} ${MESES[data.getMonth()]}`,
+    dataISO: `${ano}-${mes}-${dia}`
+  };
+});
 
 export const HORARIOS_DISPONIVEIS = [
   '12:00',
