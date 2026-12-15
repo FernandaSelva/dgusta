@@ -9,9 +9,16 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.fernandaselva.dgusta",
       "softwareKeyboardLayoutMode": "resize"
     },
     "plugins": [
-      "expo-notifications"    ]
+      "expo-notifications"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "ccb95a9e-9fcc-4c8e-81a8-e357a7892729"
+      }
+    }
   }
 }

@@ -217,10 +217,17 @@ router.put("/:email", autenticarToken, async (req, res) => {
     }
 });
 
-// Excluir usuário
-router.delete("/:email", async (req, res) => {
+// Excluir usuário autenticado
+router.delete("/:email", autenticarToken, async (req, res) => {
     try {
         const email = req.params.email.trim().toLowerCase();
+
+        // Impedir que um usuário exclua a conta de outra pessoa.
+        if (email !== req.usuario.email.toLowerCase()) {
+            return res.status(403).json({
+                mensagem: "Você não pode excluir a conta de outro usuário."
+            });
+        }
 
         const resultado = await conexao.query(
             `DELETE FROM usuario
@@ -254,5 +261,4 @@ router.delete("/:email", async (req, res) => {
         });
     }
 });
-
 module.exports = router;
