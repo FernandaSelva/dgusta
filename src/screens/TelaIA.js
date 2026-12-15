@@ -215,7 +215,7 @@ Me conta: qual tipo de comida você mais gosta?`,
   return (
     <KeyboardAvoidingView
       style={estilos.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior="padding"
       keyboardVerticalOffset={0}
     >
       {/* Cabeçalho */}
@@ -261,6 +261,7 @@ Me conta: qual tipo de comida você mais gosta?`,
         contentContainerStyle={estilos.lista}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        onContentSizeChange={() => listaRef.current?.scrollToEnd({ animated: true })}
       />
 
       {carregando && (
@@ -285,7 +286,9 @@ Me conta: qual tipo de comida você mais gosta?`,
           value={mensagem}
           onChangeText={setMensagem}
           multiline
+          textAlignVertical="top"
           maxLength={1000}
+          onFocus={() => setTimeout(() => listaRef.current?.scrollToEnd({ animated: true }), 250)}
         />
 
         <TouchableOpacity

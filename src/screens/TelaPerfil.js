@@ -11,9 +11,12 @@ import {
   ActivityIndicator,
   Modal,
   Image,
+  Platform,
 } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
+import * as Notifications from 'expo-notifications';
+import Constants from 'expo-constants';
 import CabecalhoAutenticacao from '../componentes/CabecalhoAutenticacao';
 import { CORES } from '../tema/cores';
 import api, { definirToken } from '../servicos/api';
@@ -23,6 +26,16 @@ import {
   LISTA_PRATOS,
   LISTA_FAVORITOS,
 } from '../dados/dadosSimulados';
+
+// Exibir notificações também quando o aplicativo estiver aberto.
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: true,
+    shouldSetBadge: true,
+  }),
+});
 
 // Formata a data retornada pelo banco.
 function formatarDataHora(dataHora) {
@@ -62,7 +75,8 @@ export default function TelaPerfil({
   const [telefone, setTelefone] = useState(usuario?.telefone || '');
   const [cidade, setCidade] = useState(usuario?.cidade || '');
 
-  const [notificacoesAtivas, setNotificacoesAtivas] = useState(true);
+  const [notificacoesAtivas, setNotificacoesAtivas] = useState(false);
+  const [carregandoNotificacoes, setCarregandoNotificacoes] = useState(true);
 
   const [minhasReservas, setMinhasReservas] = useState(reservas);
   const [carregandoReservas, setCarregandoReservas] = useState(false);
@@ -75,6 +89,173 @@ export default function TelaPerfil({
 
   const [modalFavoritosVisivel, setModalFavoritosVisivel] = useState(false);
   const [tipoFavoritosSelecionado, setTipoFavoritosSelecionado] = useState('restaurante');
+
+  // Buscar a preferência de notificações salva no banco.
+  useEffect(() => {
+    let ativo = true;
+
+    const carregarPreferenciaNotificacoes = async () => {
+      try {
+        const resposta = await api.get('/usuarios/notificacoes/preferencia');
+
+        if (ativo) {
+          setNotificacoesAtivas(Boolean(resposta.data?.ativo));
+        }
+      } catch (erro) {
+        console.log(
+          'Não foi possível carregar a preferência de notificações:',
+          erro.response?.data || erro.message
+        );
+      } finally {
+        if (ativo) {
+          setCarregandoNotificacoes(false);
+        }
+      }
+    };
+
+    carregarPreferenciaNotificacoes();
+
+    return () => {
+      ativo = false;
+    };
+  }, [usuario?.email]);
+
+  // Pedir permissão do sistema e ativar/desativar notificações.
+  const lidarAlterarNotificacoes = async (novoValor) => {
+    setCarregandoNotificacoes(true);
+
+    try {
+      let expoPushToken = null;
+
+      if (novoValor) {
+        if (Platform.OS === 'android') {
+          try {
+            await Notifications.setNotificationChannelAsync('default', {
+              name: "Notificações do D'gusta",
+              importance: Notifications.AndroidImportance.MAX,
+              vibrationPattern: [0, 250, 250, 250],
+              lightColor: '#B87580',
+            });
+          } catch (erroCanal) {
+            // O Expo Go para Android no SDK 58 pode falhar ao criar canais.
+            // Como o canal personalizado não é essencial para salvar a preferência,
+            // seguimos com a solicitação de permissão e o salvamento no backend.
+            console.warn(
+              'Não foi possível configurar o canal Android; continuando sem canal personalizado:',
+              erroCanal?.message || erroCanal
+            );
+          }
+        }
+
+        const permissaoAtual = await Notifications.getPermissionsAsync();
+        let statusPermissao = permissaoAtual.status;
+
+        if (statusPermissao !== 'granted') {
+          const permissaoSolicitada = await Notifications.requestPermissionsAsync();
+          statusPermissao = permissaoSolicitada.status;
+        }
+
+        if (statusPermissao !== 'granted') {
+          Alert.alert(
+            'Permissão necessária',
+            'Para receber notificações do D’gusta, permita notificações nas configurações do celular.'
+          );
+          return;
+        }
+
+        // O token remoto só existe depois que o projeto EAS estiver configurado.
+        const projectId =
+          Constants.expoConfig?.extra?.eas?.projectId ||
+          Constants.easConfig?.projectId;
+
+        if (projectId) {
+          try {
+            const tokenObtido = await Notifications.getExpoPushTokenAsync({
+              projectId,
+            });
+            expoPushToken = tokenObtido.data;
+          } catch (erroToken) {
+            console.log(
+              'Não foi possível obter o token push remoto:',
+              erroToken.message
+            );
+          }
+        }
+      }
+
+      await api.put('/usuarios/notificacoes/preferencia', {
+        ativo: novoValor,
+        expoPushToken,
+      });
+
+      setNotificacoesAtivas(novoValor);
+
+      if (novoValor) {
+        // A preferência já foi salva no backend. A notificação local é um teste
+        // separado: se o Android/Expo Go falhar aqui, não tratamos como falha ao salvar.
+        let notificacaoLocalEnviada = true;
+
+        try {
+          await Notifications.scheduleNotificationAsync({
+            content: {
+              title: "D'gusta",
+              body: 'Notificações ativadas! Você está pronto para receber novidades.',
+              sound: true,
+            },
+            trigger: null,
+          });
+        } catch (erroNotificacao) {
+          notificacaoLocalEnviada = false;
+          console.warn(
+            'Preferência salva, mas não foi possível agendar a notificação local:',
+            erroNotificacao?.message || erroNotificacao
+          );
+        }
+
+        Alert.alert(
+          'Preferências salvas',
+          notificacaoLocalEnviada
+            ? 'A permissão foi concedida e sua preferência foi salva.'
+            : 'Sua preferência foi salva, mas o Android não conseguiu exibir a notificação de teste neste momento.'
+        );
+      } else {
+        Alert.alert(
+          'Notificações desativadas',
+          'Você não receberá notificações do D’gusta enquanto esta opção estiver desligada.'
+        );
+      }
+    } catch (erro) {
+      console.log(
+        'Erro ao alterar notificações:',
+        erro.response?.data || erro.message
+      );
+
+      Alert.alert(
+        'Erro',
+        erro.response?.data?.mensagem ||
+          'Não foi possível atualizar suas preferências de notificações.'
+      );
+    } finally {
+      setCarregandoNotificacoes(false);
+    }
+  };
+
+  // Enviar uma notificação local para testar o funcionamento no aparelho.
+  const testarNotificacao = async () => {
+    try {
+      await Notifications.scheduleNotificationAsync({
+        content: {
+          title: "D'gusta — teste",
+          body: 'Está tudo certo! Seu aparelho está recebendo notificações locais.',
+          sound: true,
+        },
+        trigger: null,
+      });
+    } catch (erro) {
+      console.log('Erro ao enviar notificação de teste:', erro.message);
+      Alert.alert('Erro', 'Não foi possível enviar a notificação de teste.');
+    }
+  };
 
   // Abrir lista de favoritos.
   const abrirFavoritos = (tipo) => {
@@ -743,7 +924,7 @@ export default function TelaPerfil({
           )}
         </View>
 
-        {/* Preferências */}
+        {/* Preferências e notificações */}
 
         <View style={estilos.cartao}>
           <Text
@@ -763,21 +944,54 @@ export default function TelaPerfil({
                 color={CORES.textoEscuro}
               />
 
-              <Text style={estilos.textoInterruptor}>
-                Notificações de promoções e pratos
-              </Text>
+              <View style={estilos.textoPreferenciaContainer}>
+                <Text style={estilos.textoInterruptor}>
+                  Notificações de promoções e pratos
+                </Text>
+
+                <Text style={estilos.descricaoNotificacoes}>
+                  Autorize o D'gusta a enviar avisos neste aparelho.
+                </Text>
+              </View>
             </View>
 
-            <Switch
-              value={notificacoesAtivas}
-              onValueChange={setNotificacoesAtivas}
-              trackColor={{
-                false: '#D0D0D0',
-                true: CORES.primaria,
-              }}
-              thumbColor="#FFFFFF"
-            />
+            {carregandoNotificacoes ? (
+              <ActivityIndicator
+                size="small"
+                color={CORES.azulMarinho}
+              />
+            ) : (
+              <Switch
+                value={notificacoesAtivas}
+                onValueChange={lidarAlterarNotificacoes}
+                disabled={carregandoNotificacoes}
+                trackColor={{
+                  false: '#D0D0D0',
+                  true: CORES.primaria,
+                }}
+                thumbColor="#FFFFFF"
+              />
+            )}
           </View>
+
+          <TouchableOpacity
+            style={[
+              estilos.botaoTesteNotificacao,
+              !notificacoesAtivas && estilos.botaoTesteDesativado,
+            ]}
+            onPress={testarNotificacao}
+            disabled={!notificacoesAtivas || carregandoNotificacoes}
+          >
+            <Ionicons
+              name="paper-plane-outline"
+              size={16}
+              color={CORES.azulMarinho}
+            />
+
+            <Text style={estilos.textoBotaoTesteNotificacao}>
+              Enviar notificação de teste
+            </Text>
+          </TouchableOpacity>
         </View>
 
         {/* Sair */}
@@ -1303,6 +1517,38 @@ const estilos = StyleSheet.create({
   textoInterruptor: {
     fontSize: 13,
     color: CORES.textoEscuro,
+  },
+
+  textoPreferenciaContainer: {
+    flex: 1,
+  },
+
+  descricaoNotificacoes: {
+    fontSize: 10,
+    color: CORES.textoSuave,
+    marginTop: 3,
+    lineHeight: 14,
+  },
+
+  botaoTesteNotificacao: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: CORES.primaria,
+    borderRadius: 9,
+    paddingVertical: 10,
+    marginTop: 14,
+  },
+
+  botaoTesteDesativado: {
+    opacity: 0.4,
+  },
+
+  textoBotaoTesteNotificacao: {
+    color: CORES.azulMarinho,
+    fontSize: 12,
+    fontWeight: '700',
   },
 
   botaoSair: {

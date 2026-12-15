@@ -6,32 +6,100 @@ const autenticarToken = require("../middleware/autenticarToken");
 
 const router = express.Router();
 
+// Preferências de notificações do usuário autenticado.
+// Essas rotas ficam antes de /:email para manter a organização dos endpoints.
+router.get("/notificacoes/preferencia", autenticarToken, async (req, res) => {
+    try {
+        const email = req.usuario.email.toLowerCase();
+
+        const resultado = await conexao.query(
+            `SELECT ativo
+             FROM preferencias_notificacao
+             WHERE email = $1`,
+            [email]
+        );
+
+        res.json({
+            ativo: resultado.rowCount > 0
+                ? resultado.rows[0].ativo
+                : false
+        });
+    } catch (erro) {
+        console.error("Erro ao consultar preferência de notificações:", erro);
+
+        res.status(500).json({
+            mensagem: "Não foi possível consultar suas preferências de notificações."
+        });
+    }
+});
+
+router.put("/notificacoes/preferencia", autenticarToken, async (req, res) => {
+    try {
+        const email = req.usuario.email.toLowerCase();
+        const { ativo, expoPushToken } = req.body;
+
+        if (typeof ativo !== "boolean") {
+            return res.status(400).json({
+                mensagem: "Informe se as notificações estão ativadas ou desativadas."
+            });
+        }
+
+        const tokenValido =
+            typeof expoPushToken === "string" && expoPushToken.trim()
+                ? expoPushToken.trim()
+                : null;
+
+        const resultado = await conexao.query(
+            `INSERT INTO preferencias_notificacao
+                (email, ativo, expo_push_token, atualizado_em)
+             VALUES ($1, $2, $3, NOW())
+             ON CONFLICT (email)
+             DO UPDATE SET
+                ativo = EXCLUDED.ativo,
+                expo_push_token = COALESCE(
+                    EXCLUDED.expo_push_token,
+                    preferencias_notificacao.expo_push_token
+                ),
+                atualizado_em = NOW()
+             RETURNING email, ativo`,
+            [email, ativo, tokenValido]
+        );
+
+        res.json({
+            mensagem: ativo
+                ? "Notificações ativadas."
+                : "Notificações desativadas.",
+            preferencia: resultado.rows[0]
+        });
+    } catch (erro) {
+        console.error("Erro ao atualizar preferência de notificações:", erro);
+
+        res.status(500).json({
+            mensagem: "Não foi possível salvar sua preferência de notificações."
+        });
+    }
+});
+
 // Cadastrar usuário
 router.post("/", async (req, res) => {
     try {
         const { email, senha, telefone, nome } = req.body;
 
-        // Verificar campos obrigatórios
         if (!email || !senha || !nome) {
             return res.status(400).json({
                 mensagem: "Nome, e-mail e senha são obrigatórios."
             });
         }
 
-        // Validar tamanho mínimo da senha
         if (senha.length < 8) {
             return res.status(400).json({
                 mensagem: "A senha deve ter pelo menos 8 caracteres."
             });
         }
 
-        // Preparar os dados
         const emailFormatado = email.trim().toLowerCase();
-
-        // Gerar hash da senha
         const senhaHash = await bcrypt.hash(senha, 12);
 
-        // Inserir usuário no Supabase
         const resultado = await conexao.query(
             `INSERT INTO usuario
             (email, senha, telefone, nome)
@@ -65,7 +133,6 @@ router.post("/", async (req, res) => {
     }
 });
 
-
 // Consultar usuário pelo e-mail
 router.get("/:email", async (req, res) => {
     try {
@@ -98,21 +165,19 @@ router.get("/:email", async (req, res) => {
     }
 });
 
-
-
 // Atualizar usuário
 router.put("/:email", autenticarToken, async (req, res) => {
     try {
         const email = req.params.email.trim().toLowerCase();
+
         if (email !== req.usuario.email.toLowerCase()) {
-    return res.status(403).json({
-        mensagem: "Você não pode alterar os dados de outro usuário."
-    });
-}
+            return res.status(403).json({
+                mensagem: "Você não pode alterar os dados de outro usuário."
+            });
+        }
 
         const { nome, telefone } = req.body;
 
-        // Verificar campo obrigatório
         if (!nome || !nome.trim()) {
             return res.status(400).json({
                 mensagem: "O nome é obrigatório."
@@ -152,8 +217,6 @@ router.put("/:email", autenticarToken, async (req, res) => {
     }
 });
 
-
-
 // Excluir usuário
 router.delete("/:email", async (req, res) => {
     try {
@@ -191,6 +254,5 @@ router.delete("/:email", async (req, res) => {
         });
     }
 });
-
 
 module.exports = router;

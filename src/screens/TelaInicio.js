@@ -19,6 +19,8 @@ import { LISTA_FAVORITOS } from "../dados/dadosSimulados";
 import { CORES } from "../tema/cores";
 import api from "../servicos/api";
 
+import MapaRestaurante from "../componentes/MapaRestaurante";
+
 export default function TelaInicio({
   usuario,
   aoSelecionarItem,
@@ -164,18 +166,7 @@ export default function TelaInicio({
     >
       {/* Mapa ilustrativo */}
       <View style={estilos.cartaoMapa}>
-        <View style={estilos.aguaMapa} />
-        <View style={estilos.parqueMapa} />
-        <View style={estilos.ruaHorizontalMapa} />
-        <View style={estilos.ruaDiagonalMapa} />
-
-        <View style={estilos.envoltorioPino}>
-          <Ionicons
-            name="location-sharp"
-            size={40}
-            color="#E91E63"
-          />
-        </View>
+        <MapaRestaurante latitude={-22.9241} longitude={-43.2325} zoom={14} />
       </View>
 
       {/* Busca */}
@@ -309,17 +300,17 @@ const estilos = StyleSheet.create({
   },
 
   cartaoMapa: {
-    height: 155,
-    marginHorizontal: 26,
-    marginTop: -18,
-    borderRadius: 14,
-    backgroundColor: "#E5E7EB",
-    overflow: "hidden",
-    elevation: 4,
-    shadowColor: "#000",
-    shadowOpacity: 0.12,
-    shadowRadius: 6,
-  },
+  height: 155,
+  marginHorizontal: 26,
+  marginTop: 10,
+  borderRadius: 14,
+  backgroundColor: 'transparent',
+  overflow: 'hidden',
+  elevation: 0,
+  shadowColor: 'transparent',
+  shadowOpacity: 0,
+  shadowRadius: 0,
+},
 
   aguaMapa: {
     position: "absolute",
