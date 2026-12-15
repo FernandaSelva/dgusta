@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback } from 'react';
-
 import {
   View,
   Text,
@@ -10,35 +9,37 @@ import {
   Switch,
   Alert,
   ActivityIndicator,
+  Modal,
+  Image,
 } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
 import CabecalhoAutenticacao from '../componentes/CabecalhoAutenticacao';
 import { CORES } from '../tema/cores';
-
 import api, { definirToken } from '../servicos/api';
-import { LISTA_RESTAURANTES } from '../dados/dadosSimulados';
 
-// Formata a data retornada pelo banco
+import {
+  LISTA_RESTAURANTES,
+  LISTA_PRATOS,
+  LISTA_FAVORITOS,
+} from '../dados/dadosSimulados';
+
+// Formata a data retornada pelo banco.
 function formatarDataHora(dataHora) {
   if (!dataHora) return 'Data não informada';
 
   const texto = String(dataHora).replace('T', ' ').replace('Z', '');
-
   const partes = texto.split(' ');
   const data = partes[0];
   const horario = partes[1] || '';
-
   const [ano, mes, dia] = data.split('-');
 
-  if (!ano || !mes || !dia) {
-    return texto;
-  }
+  if (!ano || !mes || !dia) return texto;
 
   return `${dia}/${mes}/${ano} às ${horario.slice(0, 5)}`;
 }
 
-// Descobre o nome do restaurante pelo CNPJ
+// Descobre o nome do restaurante pelo CNPJ da reserva.
 function encontrarNomeRestaurante(cnpj) {
   const restaurante = LISTA_RESTAURANTES.find(
     (item) => item.cnpj === cnpj
@@ -68,7 +69,48 @@ export default function TelaPerfil({
   const [erroReservas, setErroReservas] = useState('');
   const [cancelandoId, setCancelandoId] = useState(null);
 
-  // Buscar reservas reais do usuário no backend
+  const [meusFavoritos, setMeusFavoritos] = useState([]);
+  const [carregandoFavoritos, setCarregandoFavoritos] = useState(true);
+  const [erroFavoritos, setErroFavoritos] = useState('');
+
+  const [modalFavoritosVisivel, setModalFavoritosVisivel] = useState(false);
+  const [tipoFavoritosSelecionado, setTipoFavoritosSelecionado] = useState('restaurante');
+
+  // Abrir lista de favoritos.
+  const abrirFavoritos = (tipo) => {
+    setTipoFavoritosSelecionado(tipo);
+    setModalFavoritosVisivel(true);
+  };
+
+  // Recuperar informações dos favoritos usando os IDs do banco.
+  const itensFavoritosExibidos = meusFavoritos
+    .filter((favorito) => favorito.tipo === tipoFavoritosSelecionado)
+    .map((favorito) => {
+      const catalogo =
+        favorito.tipo === 'prato'
+          ? LISTA_PRATOS
+          : [...LISTA_FAVORITOS, ...LISTA_RESTAURANTES];
+
+      const item = catalogo.find(
+        (produto) => String(produto.id) === String(favorito.item_id)
+      );
+
+      return {
+        id: String(favorito.item_id),
+        tipo: favorito.tipo,
+        nomeExibicao: item?.nome || item?.titulo || 'Item não encontrado',
+        imagem: item?.imagem || null,
+        categoria: item?.categoria || '',
+        restaurante: item?.restaurante || '',
+        localizacao: item?.localizacao || '',
+        avaliacao: item?.avaliacao || '',
+        distancia: item?.distancia || '',
+        preco: item?.preco || item?.faixaPreco || '',
+        descricao: item?.descricao || '',
+      };
+    });
+
+  // Buscar reservas reais.
   const carregarReservas = useCallback(async () => {
     if (!usuario?.email) return;
 
@@ -101,13 +143,64 @@ export default function TelaPerfil({
     }
   }, [usuario?.email]);
 
-  // Carregar reservas quando abrir o perfil
   useEffect(() => {
     carregarReservas();
   }, [carregarReservas]);
 
-  // Salvar alterações dos dados pessoais
-  const lidarSalvar = () => {
+  // Buscar favoritos reais.
+  const carregarFavoritos = useCallback(async () => {
+    if (!usuario?.email) {
+      setMeusFavoritos([]);
+      setCarregandoFavoritos(false);
+      return;
+    }
+
+    setCarregandoFavoritos(true);
+    setErroFavoritos('');
+
+    try {
+      const resposta = await api.get('/favoritos');
+
+      const dados = Array.isArray(resposta.data)
+        ? resposta.data
+        : Array.isArray(resposta.data?.favoritos)
+          ? resposta.data.favoritos
+          : [];
+
+      setMeusFavoritos(dados);
+
+    } catch (erro) {
+      console.log(
+        'Erro ao buscar favoritos:',
+        erro.response?.data || erro.message
+      );
+
+      setErroFavoritos(
+        erro.response?.status === 401
+          ? 'Sua sessão expirou. Entre novamente na sua conta.'
+          : 'Não foi possível carregar seus favoritos.'
+      );
+
+    } finally {
+      setCarregandoFavoritos(false);
+    }
+  }, [usuario?.email]);
+
+  useEffect(() => {
+    carregarFavoritos();
+  }, [carregarFavoritos]);
+
+  // Quantidade de restaurantes e pratos salvos.
+  const quantidadeRestaurantesFavoritos = meusFavoritos.filter(
+    (favorito) => favorito.tipo === 'restaurante'
+  ).length;
+
+  const quantidadePratosFavoritos = meusFavoritos.filter(
+    (favorito) => favorito.tipo === 'prato'
+  ).length;
+
+  // Salvar alterações dos dados pessoais.
+  const lidarSalvar = async () => {
     if (!nome.trim() || !email.trim()) {
       Alert.alert(
         'Atenção',
@@ -116,23 +209,45 @@ export default function TelaPerfil({
       return;
     }
 
-    aoAtualizarUsuario({
-      ...usuario,
-      nome: nome.trim(),
-      email: email.trim(),
-      telefone: telefone.trim(),
-      cidade: cidade.trim(),
-    });
+    try {
+      const resposta = await api.put(
+        `/usuarios/${encodeURIComponent(usuario.email)}`,
+        {
+          nome: nome.trim(),
+          telefone: telefone.trim() || null,
+        }
+      );
 
-    setEstaEditando(false);
+      const usuarioAtualizado = {
+        ...usuario,
+        ...resposta.data.usuario,
+        cidade: cidade.trim(),
+      };
 
-    Alert.alert(
-      'Sucesso',
-      'Seus dados foram atualizados.'
-    );
+      aoAtualizarUsuario?.(usuarioAtualizado);
+
+      setEstaEditando(false);
+
+      Alert.alert(
+        'Sucesso!',
+        'Seus dados foram atualizados no banco de dados.'
+      );
+
+    } catch (erro) {
+      console.log(
+        'Erro ao atualizar perfil:',
+        erro.response?.data || erro.message
+      );
+
+      Alert.alert(
+        'Erro',
+        erro.response?.data?.mensagem ||
+          'Não foi possível atualizar seus dados.'
+      );
+    }
   };
 
-  // Cancelar uma reserva no banco
+  // Cancelar uma reserva.
   const lidarCancelarReserva = (reserva) => {
     Alert.alert(
       'Cancelar reserva',
@@ -198,7 +313,7 @@ export default function TelaPerfil({
     );
   };
 
-  // Limpar o token ao sair da conta
+  // Sair da conta.
   const lidarSair = () => {
     Alert.alert(
       'Sair da conta',
@@ -211,16 +326,17 @@ export default function TelaPerfil({
         {
           text: 'Sair',
           style: 'destructive',
+
           onPress: () => {
             definirToken(null);
-            aoSair();
+            aoSair?.();
           },
         },
       ]
     );
   };
 
-  // Identificar a cor do status
+  // Identificar a cor do status da reserva.
   const obterEstiloStatus = (status) => {
     const valor = (status || 'Pendente').toLowerCase();
 
@@ -240,6 +356,7 @@ export default function TelaPerfil({
 
   return (
     <View style={estilos.raiz}>
+
       <CabecalhoAutenticacao aoVoltar={aoFechar} />
 
       <ScrollView
@@ -272,15 +389,29 @@ export default function TelaPerfil({
           </Text>
         </View>
 
-        {/* Estatísticas */}
+        {/* Estatísticas clicáveis */}
 
         <View style={estilos.linhaEstatisticas}>
-          <View style={estilos.caixaEstatistica}>
-            <Text style={estilos.numeroEstatistica}>3</Text>
-            <Text style={estilos.rotuloEstatistica}>
-              Favoritos
+
+          <TouchableOpacity
+            style={estilos.caixaEstatistica}
+            activeOpacity={0.7}
+            onPress={() => abrirFavoritos('restaurante')}
+          >
+            <Text style={estilos.numeroEstatistica}>
+              {carregandoFavoritos || erroFavoritos
+                ? '—'
+                : quantidadeRestaurantesFavoritos}
             </Text>
-          </View>
+
+            <Text style={estilos.rotuloEstatistica}>
+              Restaurantes
+            </Text>
+
+            <Text style={estilos.dicaEstatistica}>
+              Toque para ver
+            </Text>
+          </TouchableOpacity>
 
           <View style={estilos.divisorEstatistica} />
 
@@ -296,13 +427,41 @@ export default function TelaPerfil({
 
           <View style={estilos.divisorEstatistica} />
 
-          <View style={estilos.caixaEstatistica}>
-            <Text style={estilos.numeroEstatistica}>4</Text>
+          <TouchableOpacity
+            style={estilos.caixaEstatistica}
+            activeOpacity={0.7}
+            onPress={() => abrirFavoritos('prato')}
+          >
+            <Text style={estilos.numeroEstatistica}>
+              {carregandoFavoritos || erroFavoritos
+                ? '—'
+                : quantidadePratosFavoritos}
+            </Text>
+
             <Text style={estilos.rotuloEstatistica}>
               Pratos Salvos
             </Text>
-          </View>
+
+            <Text style={estilos.dicaEstatistica}>
+              Toque para ver
+            </Text>
+          </TouchableOpacity>
+
         </View>
+
+        {erroFavoritos ? (
+          <View style={estilos.avisoFavoritos}>
+            <Text style={estilos.textoAvisoFavoritos}>
+              {erroFavoritos}
+            </Text>
+
+            <TouchableOpacity onPress={carregarFavoritos}>
+              <Text style={estilos.linkTentarFavoritos}>
+                Tentar novamente
+              </Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
 
         {/* Minhas reservas */}
 
@@ -312,7 +471,12 @@ export default function TelaPerfil({
               Minhas Reservas
             </Text>
 
-            <TouchableOpacity onPress={carregarReservas}>
+            <TouchableOpacity
+              onPress={() => {
+                carregarReservas();
+                carregarFavoritos();
+              }}
+            >
               <Ionicons
                 name="refresh-outline"
                 size={21}
@@ -376,6 +540,12 @@ export default function TelaPerfil({
                 !status.toLowerCase().includes('cancelada') &&
                 !status.toLowerCase().includes('recusada');
 
+              const quantidadePessoas = Number(
+                reserva.qtd_pessoas ??
+                reserva.quantidadePessoas ??
+                0
+              );
+
               return (
                 <View
                   key={reserva.id_reserva || reserva.id || index}
@@ -393,16 +563,8 @@ export default function TelaPerfil({
                     </Text>
 
                     <Text style={estilos.detalheReserva}>
-                      {Number(
-                        reserva.qtd_pessoas ??
-                        reserva.quantidadePessoas ??
-                        0
-                      )}{' '}
-                      {Number(
-                        reserva.qtd_pessoas ??
-                        reserva.quantidadePessoas ??
-                        0
-                      ) === 1 ? 'pessoa' : 'pessoas'}
+                      {quantidadePessoas}{' '}
+                      {quantidadePessoas === 1 ? 'pessoa' : 'pessoas'}
                     </Text>
                   </View>
 
@@ -421,12 +583,8 @@ export default function TelaPerfil({
                     {podeCancelar && (
                       <TouchableOpacity
                         style={estilos.botaoCancelar}
-                        onPress={() =>
-                          lidarCancelarReserva(reserva)
-                        }
-                        disabled={
-                          cancelandoId === reserva.id_reserva
-                        }
+                        onPress={() => lidarCancelarReserva(reserva)}
+                        disabled={cancelandoId === reserva.id_reserva}
                       >
                         {cancelandoId === reserva.id_reserva ? (
                           <ActivityIndicator
@@ -463,7 +621,6 @@ export default function TelaPerfil({
                   setTelefone(usuario?.telefone || '');
                   setCidade(usuario?.cidade || '');
                   setEstaEditando(false);
-
                 } else {
                   setEstaEditando(true);
                 }
@@ -641,6 +798,203 @@ export default function TelaPerfil({
         </TouchableOpacity>
 
       </ScrollView>
+
+      {/* Modal de favoritos */}
+
+      <Modal
+        visible={modalFavoritosVisivel}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setModalFavoritosVisivel(false)}
+      >
+        <View style={estilos.fundoModal}>
+          <View style={estilos.modalFavoritos}>
+
+            <View style={estilos.cabecalhoModal}>
+              <View style={estilos.titulosModal}>
+                <Text style={estilos.tituloModal}>
+                  {tipoFavoritosSelecionado === 'restaurante'
+                    ? 'Meus restaurantes'
+                    : 'Meus pratos salvos'}
+                </Text>
+
+                <Text style={estilos.subtituloModal}>
+                  {itensFavoritosExibidos.length}{' '}
+                  {itensFavoritosExibidos.length === 1
+                    ? 'item salvo'
+                    : 'itens salvos'}
+                </Text>
+              </View>
+
+              <TouchableOpacity
+                onPress={() => setModalFavoritosVisivel(false)}
+              >
+                <Ionicons
+                  name="close-circle"
+                  size={30}
+                  color={CORES.azulMarinho}
+                />
+              </TouchableOpacity>
+            </View>
+
+            {carregandoFavoritos ? (
+              <View style={estilos.estadoModal}>
+                <ActivityIndicator
+                  size="large"
+                  color={CORES.azulMarinho}
+                />
+
+                <Text style={estilos.textoEstadoModal}>
+                  Carregando seus favoritos...
+                </Text>
+              </View>
+
+            ) : erroFavoritos ? (
+              <View style={estilos.estadoModal}>
+                <Ionicons
+                  name="alert-circle-outline"
+                  size={32}
+                  color={CORES.erro}
+                />
+
+                <Text style={estilos.textoEstadoModal}>
+                  {erroFavoritos}
+                </Text>
+
+                <TouchableOpacity onPress={carregarFavoritos}>
+                  <Text style={estilos.linkTentarFavoritos}>
+                    Tentar novamente
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+            ) : itensFavoritosExibidos.length === 0 ? (
+              <View style={estilos.estadoModal}>
+                <Ionicons
+                  name="heart-outline"
+                  size={42}
+                  color={CORES.textoSuave}
+                />
+
+                <Text style={estilos.textoEstadoModal}>
+                  Você ainda não salvou{' '}
+                  {tipoFavoritosSelecionado === 'restaurante'
+                    ? 'nenhum restaurante'
+                    : 'nenhum prato'}.
+                </Text>
+              </View>
+
+            ) : (
+              <ScrollView
+                style={estilos.listaFavoritos}
+                showsVerticalScrollIndicator={false}
+              >
+                {itensFavoritosExibidos.map((item) => (
+                  <View
+                    key={`${item.tipo}-${item.id}`}
+                    style={estilos.itemFavorito}
+                  >
+                    {item.imagem ? (
+                      <Image
+                        source={{ uri: item.imagem }}
+                        style={estilos.imagemFavorito}
+                      />
+                    ) : (
+                      <View
+                        style={[
+                          estilos.imagemFavorito,
+                          estilos.imagemSemFoto,
+                        ]}
+                      >
+                        <Ionicons
+                          name="image-outline"
+                          size={26}
+                          color={CORES.textoSuave}
+                        />
+                      </View>
+                    )}
+
+                    <View style={estilos.infoFavorito}>
+                      <Text
+                        style={estilos.nomeFavorito}
+                        numberOfLines={2}
+                      >
+                        {item.nomeExibicao}
+                      </Text>
+
+                      {!!item.restaurante && (
+                        <Text style={estilos.detalheFavorito}>
+                          {item.restaurante}
+                        </Text>
+                      )}
+
+                      {!!item.categoria && (
+                        <Text style={estilos.detalheFavorito}>
+                          {item.categoria}
+                        </Text>
+                      )}
+
+                      {!!item.localizacao && (
+                        <Text style={estilos.detalheFavorito}>
+                          {item.localizacao}
+                        </Text>
+                      )}
+
+                      <View style={estilos.linhaDetalhesFavorito}>
+                        {!!item.avaliacao && (
+                          <View style={estilos.infoComIcone}>
+                            <Ionicons
+                              name="star"
+                              size={12}
+                              color={CORES.estrela}
+                            />
+
+                            <Text style={estilos.detalheFavorito}>
+                              {item.avaliacao}
+                            </Text>
+                          </View>
+                        )}
+
+                        {!!item.preco && (
+                          <Text style={estilos.detalheFavorito}>
+                            {item.preco}
+                          </Text>
+                        )}
+                      </View>
+
+                      {!!item.descricao && (
+                        <Text
+                          style={estilos.descricaoFavorito}
+                          numberOfLines={3}
+                        >
+                          {item.descricao}
+                        </Text>
+                      )}
+                    </View>
+
+                    <Ionicons
+                      name="heart"
+                      size={20}
+                      color="#E91E63"
+                    />
+                  </View>
+                ))}
+              </ScrollView>
+            )}
+
+            <TouchableOpacity
+              style={estilos.botaoFecharModal}
+              onPress={() => setModalFavoritosVisivel(false)}
+            >
+              <Text style={estilos.textoBotaoFechar}>
+                Fechar
+              </Text>
+            </TouchableOpacity>
+
+          </View>
+        </View>
+      </Modal>
+
     </View>
   );
 }
@@ -717,6 +1071,7 @@ const estilos = StyleSheet.create({
   caixaEstatistica: {
     flex: 1,
     alignItems: 'center',
+    paddingHorizontal: 2,
   },
 
   numeroEstatistica: {
@@ -729,12 +1084,38 @@ const estilos = StyleSheet.create({
     fontSize: 11,
     color: CORES.textoSuave,
     marginTop: 2,
+    textAlign: 'center',
+  },
+
+  dicaEstatistica: {
+    fontSize: 9,
+    color: CORES.linkAzul,
+    marginTop: 3,
   },
 
   divisorEstatistica: {
     width: 1,
     height: 28,
     backgroundColor: '#E0E0E0',
+  },
+
+  avisoFavoritos: {
+    alignItems: 'center',
+    marginTop: -7,
+    marginBottom: 14,
+    gap: 4,
+  },
+
+  textoAvisoFavoritos: {
+    fontSize: 11,
+    color: CORES.erro,
+    textAlign: 'center',
+  },
+
+  linkTentarFavoritos: {
+    fontSize: 11,
+    color: CORES.linkAzul,
+    fontWeight: '700',
   },
 
   cartao: {
@@ -940,6 +1321,136 @@ const estilos = StyleSheet.create({
   textoBotaoSair: {
     color: CORES.erro,
     fontSize: 14,
+    fontWeight: '700',
+  },
+
+  // Estilos do modal de favoritos.
+
+  fundoModal: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 18,
+  },
+
+  modalFavoritos: {
+    width: '100%',
+    maxHeight: '82%',
+    backgroundColor: CORES.superficie,
+    borderRadius: 20,
+    padding: 18,
+  },
+
+  cabecalhoModal: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 14,
+  },
+
+  titulosModal: {
+    flex: 1,
+  },
+
+  tituloModal: {
+    fontSize: 19,
+    fontWeight: '800',
+    color: CORES.azulMarinho,
+  },
+
+  subtituloModal: {
+    fontSize: 12,
+    color: CORES.textoSuave,
+    marginTop: 3,
+  },
+
+  listaFavoritos: {
+    flexGrow: 0,
+  },
+
+  itemFavorito: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#EEEEEE',
+    gap: 10,
+  },
+
+  imagemFavorito: {
+    width: 78,
+    height: 78,
+    borderRadius: 12,
+    backgroundColor: '#EEEEEE',
+  },
+
+  imagemSemFoto: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  infoFavorito: {
+    flex: 1,
+  },
+
+  nomeFavorito: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: CORES.textoEscuro,
+  },
+
+  detalheFavorito: {
+    fontSize: 11,
+    color: CORES.textoSuave,
+    marginTop: 3,
+  },
+
+  linhaDetalhesFavorito: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginTop: 2,
+  },
+
+  infoComIcone: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+  },
+
+  descricaoFavorito: {
+    fontSize: 11,
+    lineHeight: 15,
+    color: CORES.textoEscuro,
+    marginTop: 5,
+  },
+
+  estadoModal: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 32,
+    gap: 10,
+  },
+
+  textoEstadoModal: {
+    fontSize: 13,
+    color: CORES.textoSuave,
+    textAlign: 'center',
+  },
+
+  botaoFecharModal: {
+    height: 44,
+    borderRadius: 10,
+    backgroundColor: CORES.azulMarinho,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 14,
+  },
+
+  textoBotaoFechar: {
+    color: '#FFFFFF',
+    fontSize: 13,
     fontWeight: '700',
   },
 });

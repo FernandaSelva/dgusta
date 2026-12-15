@@ -7,6 +7,8 @@ const usuarioRoutes = require("./routes/usuarioRoutes");
 const reservaRoutes = require("./routes/reservaRoutes");
 const authRoutes = require("./routes/authRoutes");
 const autenticarToken = require("./middleware/autenticarToken");
+const favoritoRoutes = require("./routes/favoritoRoutes");
+const iaRoutes = require('./routes/iaRoutes');
 
 const app = express();
 
@@ -94,6 +96,8 @@ app.use("/restaurantes", restauranteRoutes);
 app.use("/usuarios", usuarioRoutes);
 app.use("/reservas", reservaRoutes);
 app.use("/auth", authRoutes);
+app.use("/favoritos", favoritoRoutes);
+app.use('/ia', iaRoutes);
 
 const PORT = 3000;
 

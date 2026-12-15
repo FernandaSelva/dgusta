@@ -2,6 +2,7 @@
 const express = require("express");
 const conexao = require("../database");
 const bcrypt = require("bcryptjs");
+const autenticarToken = require("../middleware/autenticarToken");
 
 const router = express.Router();
 
@@ -100,9 +101,14 @@ router.get("/:email", async (req, res) => {
 
 
 // Atualizar usuário
-router.put("/:email", async (req, res) => {
+router.put("/:email", autenticarToken, async (req, res) => {
     try {
         const email = req.params.email.trim().toLowerCase();
+        if (email !== req.usuario.email.toLowerCase()) {
+    return res.status(403).json({
+        mensagem: "Você não pode alterar os dados de outro usuário."
+    });
+}
 
         const { nome, telefone } = req.body;
 
