@@ -15,7 +15,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 
 import BarraBusca from "../componentes/BarraBusca";
-import { LISTA_FAVORITOS } from "../dados/dadosSimulados";
+import { LISTA_RESTAURANTES } from "../dados/dadosSimulados";
 import { CORES } from "../tema/cores";
 import api from "../servicos/api";
 
@@ -75,12 +75,12 @@ export default function TelaInicio({
 
   // Verificar se o item já está favoritado
   const estaFavoritado = (item) => {
-    return favoritos.some(
-      (favorito) =>
-        favorito.item_id === String(item.id) &&
-        favorito.tipo === item.tipo
-    );
-  };
+  return favoritos.some(
+    (favorito) =>
+      normalizarIdFavorito(favorito.item_id) === String(item.id) &&
+      favorito.tipo === 'restaurante'
+  );
+};
 
   // Adicionar ou remover favorito
   const alternarFavorito = async (item) => {
@@ -154,9 +154,39 @@ export default function TelaInicio({
   };
 
   // Filtrar restaurantes pela busca
-  const itensFiltrados = LISTA_FAVORITOS.filter((item) =>
-    item.titulo.toLowerCase().includes(busca.toLowerCase())
-  );
+  // Compatibilidade com favoritos salvos pela versão antiga da tela inicial.
+const IDS_ANTIGOS = {
+  'fav-1': 'rest-16',
+  'fav-2': 'rest-17',
+  'fav-3': 'rest-18',
+};
+
+// Converter IDs antigos para os IDs atuais do catálogo.
+const normalizarIdFavorito = (id) => {
+  const idTexto = String(id);
+
+  return IDS_ANTIGOS[idTexto] || idTexto;
+};
+
+// Montar a lista usando somente restaurantes realmente favoritados.
+const restaurantesFavoritados = favoritos
+  .filter((favorito) => favorito.tipo === 'restaurante')
+  .map((favorito) => {
+    const idRestaurante = normalizarIdFavorito(favorito.item_id);
+
+    return LISTA_RESTAURANTES.find(
+      (restaurante) => String(restaurante.id) === idRestaurante
+    );
+  })
+  .filter((item, indice, lista) => {
+    return item && lista.findIndex(
+      outro => String(outro.id) === String(item.id)
+    ) === indice;
+  });
+
+const itensFiltrados = restaurantesFavoritados.filter((item) =>
+  item.nome.toLowerCase().includes(busca.toLowerCase())
+);
 
   return (
     <ScrollView
@@ -223,7 +253,7 @@ export default function TelaInicio({
                   >
                     <View style={estilos.informacoesTitulo}>
                       <Text style={estilos.tituloCartao}>
-                        {item.titulo}
+                        {item.nome}
                       </Text>
 
                       <View style={estilos.linhaAvaliacao}>
@@ -280,11 +310,13 @@ export default function TelaInicio({
           );
         })}
 
-        {itensFiltrados.length === 0 && (
-          <Text style={estilos.textoVazio}>
-            Nenhum restaurante encontrado.
-          </Text>
-        )}
+       {itensFiltrados.length === 0 && (
+  <Text style={estilos.textoVazio}>
+    {busca
+      ? 'Nenhum restaurante encontrado.'
+      : 'Você ainda não favoritou nenhum restaurante. Explore a aba Restaurantes e salve seus preferidos!'}
+  </Text>
+)}
       </View>
     </ScrollView>
   );
