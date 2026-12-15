@@ -5,17 +5,34 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
+    "icon": "./assets/dgusta_icon.png",
+
     "ios": {
       "supportsTablet": true
     },
+
     "android": {
       "package": "com.fernandaselva.dgusta",
-      "softwareKeyboardLayoutMode": "resize"
+      "softwareKeyboardLayoutMode": "resize",
+      "adaptiveIcon": {
+  "foregroundImage": "./assets/dgusta_icon_foreground.png",
+  "backgroundColor": "#FFFFFF"
+}
     },
+
     "plugins": [
       "expo-notifications",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "extraProguardRules": "-keep class * extends androidx.room.RoomDatabase { <init>(); }\n-keep class * extends androidx.work.InputMerger { <init>(); }"
+          }
+        }
+      ]
     ],
+
     "extra": {
       "eas": {
         "projectId": "ccb95a9e-9fcc-4c8e-81a8-e357a7892729"

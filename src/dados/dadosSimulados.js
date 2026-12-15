@@ -1,8 +1,9 @@
 export const LISTA_FAVORITOS = [
   {
-    id: 'fav-1',
-    tipo: 'restaurante',
-    titulo: 'COSTELA BARBECUE',
+  id: 'fav-1',
+  tipo: 'restaurante',
+  cnpj: '00000000000016',
+  titulo: 'COSTELA BARBECUE',
     avaliacao: '4.8',
     localizacao: 'BOTAFOGO-RJ',
     distancia: '3.9 Km',
@@ -13,10 +14,11 @@ export const LISTA_FAVORITOS = [
       'Especialidade em costela assada lentamente na brasa por 12 horas, acompanhada de guarnições artesanais e cortes selecionados.',
     imagem: 'https://images.unsplash.com/photo-1544025162-d76694265947?w=800&q=80',
   },
-  {
-    id: 'fav-2',
-    tipo: 'restaurante',
-    titulo: 'TERRA BRASILIS',
+ {
+  id: 'fav-2',
+  tipo: 'restaurante',
+  cnpj: '00000000000017',
+  titulo: 'TERRA BRASILIS',
     avaliacao: '4.2',
     localizacao: 'URCA-RJ',
     distancia: '8.3 Km',
@@ -27,10 +29,11 @@ export const LISTA_FAVORITOS = [
       'Vista panorâmica e culinária brasileira contemporânea com ingredientes frescos, frutos do mar e pratos clássicos.',
     imagem: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=800&q=80',
   },
-  {
-    id: 'fav-3',
-    tipo: 'restaurante',
-    titulo: 'MOCELIN',
+ {
+  id: 'fav-3',
+  tipo: 'restaurante',
+  cnpj: '00000000000018',
+  titulo: 'MOCELIN',
     avaliacao: '4.7',
     localizacao: 'BARRA-RJ',
     distancia: '10.0 Km',
@@ -331,21 +334,6 @@ export const CATEGORIAS = [
 ];
 
 export const LISTA_RESTAURANTES = [
-
-  {
-    id: 'rest-teste',
-    tipo: 'restaurante',
-    cnpj: '12345678000190',
-    nome: 'Restaurante Teste',
-    avaliacao: '4.8',
-    categoria: 'Brasileira',
-    localizacao: 'Rio de Janeiro - RJ',
-    distancia: '2 Km',
-    faixaPreco: '$$',
-    horarioFuncionamento: 'Todos os dias',
-    descricao: 'Estabelecimento temporário para testes.',
-    imagem: 'https://images.unsplash.com/photo-1552566626-52f8b828add9?w=800&q=80',
-  },
 
   {
     id: 'rest-1',
